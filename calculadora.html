@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>¿Amplify, Supabase + Vercel o Cloudflare? · Calculadora</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --line: #262b36; --text: #e8e6e3; --muted: #9aa3b2;
+    --accent: #e07a4f; --aws: #f5a623; --supa: #3ecf8e; --cf: #f38020; --ok: #3ecf8e; --warn: #f5c451; --bad: #ef6b6b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 32px 20px 64px; }
+  header p.kicker { color: var(--accent); font-weight: 600; letter-spacing: .04em; margin: 0; font-size: 14px; text-transform: uppercase; }
+  h1 { font-size: clamp(26px, 4vw, 38px); line-height: 1.15; margin: 6px 0 8px; }
+  header p.sub { color: var(--muted); margin: 0 0 24px; max-width: 760px; }
+  .grid { display: grid; grid-template-columns: 380px 1fr; gap: 24px; align-items: start; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+  .panel h2 { font-size: 15px; margin: 0 0 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  label.f { display: block; margin-bottom: 14px; font-size: 14px; }
+  label.f span.v { float: right; color: var(--accent); font-variant-numeric: tabular-nums; font-weight: 600; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  select, input[type=number] { width: 100%; background: #0f1115; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px; font: inherit; }
+  .checks label { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; margin-bottom: 10px; cursor: pointer; }
+  .checks input { margin-top: 4px; accent-color: var(--accent); }
+  details { margin-top: 8px; font-size: 13px; color: var(--muted); }
+  details summary { cursor: pointer; }
+  .verdict { border-left: 4px solid var(--accent); padding: 4px 0 4px 16px; margin-bottom: 20px; }
+  .verdict .who { font-size: 26px; font-weight: 700; }
+  .verdict .why { color: var(--muted); }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 700px) { .cards { grid-template-columns: 1fr; } }
+  .card { border: 1px solid var(--line); border-radius: 12px; padding: 16px; position: relative; }
+  .card.win { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .card .tag { position: absolute; top: -10px; right: 12px; background: var(--accent); color: #111; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+  .card h3 { margin: 0 0 2px; font-size: 16px; }
+  .card .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+  .card .price { font-size: 32px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 8px 0 0; }
+  .card .per { color: var(--muted); font-size: 13px; }
+  .card ul { padding-left: 18px; margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+  .card ul li { margin-bottom: 4px; }
+  .agency { margin-top: 18px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .warns { margin-top: 18px; }
+  .warn { display: flex; gap: 10px; padding: 10px 12px; border-radius: 10px; background: #1d1a12; border: 1px solid #3a3220; margin-bottom: 8px; font-size: 14px; }
+  .warn.bad { background: #1f1314; border-color: #44262a; }
+  .warn b { color: var(--warn); }
+  .warn.bad b { color: var(--bad); }
+  footer { margin-top: 28px; color: var(--muted); font-size: 13px; }
+  footer a { color: var(--accent); }
+  code { background: #0f1115; border: 1px solid var(--line); padding: 1px 5px; border-radius: 5px; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="kicker">Imperio Agéntico · Kit Nube del Cliente</p>
+    <h1>¿Amplify, Supabase + Vercel o Cloudflare?</h1>
+    <p class="sub">Mueve los datos de tu cliente y te digo cuánto cuesta al mes en cada stack, cuál conviene y qué se rompe primero. Precios oficiales revisados el 14 de diciembre de 2026, en dólares.</p>
+  </header>
+
+  <div class="grid">
+    <form class="panel" id="f" oninput="calc()">
+      <h2>El proyecto</h2>
+      <label class="f">Visitas al mes <span class="v" id="o-visits"></span>
+        <input type="range" id="visits" min="0" max="60" value="9"></label>
+      <label class="f">Usuarios que inician sesión al mes <span class="v" id="o-mau"></span>
+        <input type="range" id="mau" min="0" max="40" value="10"></label>
+      <label class="f">Tamaño de la base de datos <span class="v" id="o-db"></span>
+        <input type="range" id="db" min="0" max="40" value="6"></label>
+      <label class="f">Archivos (fotos, PDFs) <span class="v" id="o-files"></span>
+        <input type="range" id="files" min="0" max="40" value="8"></label>
+      <label class="f">Correos de login al día (registro, códigos, recuperar) <span class="v" id="o-mails"></span>
+        <input type="range" id="mails" min="0" max="30" value="4"></label>
+      <label class="f">¿Cuántos clientes así vas a tener? <span class="v" id="o-clients"></span>
+        <input type="range" id="clients" min="1" max="40" value="5"></label>
+
+      <h2 style="margin-top:20px">Lo que pesa más que el precio</h2>
+      <div class="checks">
+        <label><input type="checkbox" id="aws"> El cliente ya usa AWS o su empresa lo exige</label>
+        <label><input type="checkbox" id="realtime"> Necesita tiempo real (chat, tablero que se actualiza solo)</label>
+        <label><input type="checkbox" id="sensitive"> Datos sensibles (salud, finanzas, menores)</label>
+        <label><input type="checkbox" id="prod" checked> Es producción: si se cae, el cliente pierde dinero</label>
+        <label><input type="checkbox" id="ai"> Va a usar IA dentro de la app (modelos de Bedrock, Claude incluido)</label>
+      </div>
+      <label class="f" style="margin-top:8px">¿Qué stack ya dominas?
+        <select id="know">
+          <option value="none">Ninguno todavía</option>
+          <option value="supa">Supabase + Vercel</option>
+          <option value="cf">Cloudflare</option>
+          <option value="aws">AWS</option>
+        </select></label>
+
+      <details>
+        <summary>Supuestos del cálculo (puedes cambiarlos)</summary>
+        <label class="f" style="margin-top:10px">Requests de CDN por visita
+          <input type="number" id="rpv" value="15" min="1"></label>
+        <label class="f">MB transferidos por visita
+          <input type="number" id="mbpv" value="1.5" step="0.1" min="0"></label>
+        <label class="f">Requests dinámicos (API, SSR) por visita
+          <input type="number" id="dpv" value="3" min="0"></label>
+      </details>
+    </form>
+
+    <section>
+      <div class="verdict panel">
+        <div class="kicker" style="color:var(--muted);font-size:13px">PARA ESTE PROYECTO</div>
+        <div class="who" id="who"></div>
+        <div class="why" id="why"></div>
+      </div>
+
+      <div class="cards" id="cards"></div>
+
+      <div class="panel agency">
+        <h2>Si tienes <span id="o-clients2"></span> clientes así</h2>
+        <table>
+          <thead><tr><th>Stack</th><th>Cómo se cobra</th><th class="n">Al mes</th><th class="n">Por cliente</th></tr></thead>
+          <tbody id="agency"></tbody>
+        </table>
+      </div>
+
+      <div class="warns" id="warns"></div>
+    </section>
+  </div>
+
+  <footer>
+    <p>Es una estimación para decidir, no una factura. Fuentes: aws.amazon.com/amplify/pricing, docs.aws.amazon.com/amplify (Gen 3, cuotas y precios), supabase.com/pricing, vercel.com/pricing y sus términos, developers.cloudflare.com (Workers, D1, R2). No incluye impuestos, dominio ni el SMTP que contrates.</p>
+    <p>Kit de la clase «AWS ya hizo su Supabase» · Imperio Agéntico.</p>
+  </footer>
+</div>
+
+<script>
+// Log-scaled sliders: index -> value.
+const STEPS = {
+  visits: [0,100,250,500,1000,2000,3000,5000,7500,10000,15000,20000,30000,40000,50000,60000,75000,100000,125000,150000,200000,250000,300000,400000,500000,600000,750000,1e6,1.25e6,1.5e6,2e6,2.5e6,3e6,4e6,5e6,6e6,7.5e6,1e7,1.25e7,1.5e7,2e7,2.5e7,3e7,4e7,5e7,6e7,7.5e7,1e8,1.25e8,1.5e8,2e8,2.5e8,3e8,4e8,5e8,6e8,7.5e8,1e9,1.25e9,1.5e9,2e9],
+  mau: [0,5,10,25,50,100,200,300,500,750,1000,1500,2000,3000,5000,7500,10000,15000,20000,30000,40000,50000,60000,75000,100000,125000,150000,200000,250000,300000,400000,500000,600000,750000,1e6,1.25e6,1.5e6,2e6,2.5e6,3e6,5e6],
+  db: [0,0.01,0.025,0.05,0.1,0.2,0.3,0.4,0.5,0.75,1,1.5,2,3,4,5,6,8,10,12,15,20,25,30,40,50,60,75,100,125,150,200,250,300,400,500,600,750,1000,1500,2000],
+  files: [0,0.1,0.25,0.5,1,2,3,5,7.5,10,12,15,20,25,30,40,50,60,75,100,125,150,200,250,300,400,500,600,750,1000,1500,2000,2500,3000,4000,5000,6000,7500,10000,15000,20000],
+  mails: [0,1,2,5,10,20,30,50,75,100,150,200,300,500,750,1000,1500,2000,3000,5000,7500,10000,15000,20000,30000,50000,75000,100000,150000,200000],
+};
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => n >= 1e6 ? (n/1e6).toLocaleString('es-MX',{maximumFractionDigits:1})+' M' : n >= 1e3 ? (n/1e3).toLocaleString('es-MX',{maximumFractionDigits:1})+' mil' : n.toLocaleString('es-MX',{maximumFractionDigits:2});
+const gb = (n) => n >= 1000 ? (n/1000).toLocaleString('es-MX',{maximumFractionDigits:1})+' TB' : n >= 1 ? n.toLocaleString('es-MX',{maximumFractionDigits:1})+' GB' : Math.round(n*1000)+' MB';
+const usd = (n) => '$' + (Math.round(n*100)/100).toLocaleString('en-US',{minimumFractionDigits: n%1 ? 2 : 0, maximumFractionDigits:2});
+
+function read() {
+  const v = (k) => STEPS[k][Math.min(+$(k).value, STEPS[k].length-1)];
+  return {
+    visits: v('visits'), mau: v('mau'), db: v('db'), files: v('files'), mails: v('mails'),
+    clients: +$('clients').value,
+    aws: $('aws').checked, realtime: $('realtime').checked, sensitive: $('sensitive').checked,
+    prod: $('prod').checked, ai: $('ai').checked, know: $('know').value,
+    rpv: Math.max(1, +$('rpv').value || 15), mbpv: Math.max(0, +$('mbpv').value || 0), dpv: Math.max(0, +$('dpv').value || 0),
+  };
+}
+
+// ---- Amplify Gen 3 (plans per AWS account) ----
+function amplify(p) {
+  const req = p.visits * p.rpv, xferGB = p.visits * p.mbpv / 1000;
+  const notes = [], warns = [];
+  let plan, cost;
+  const basicFits = req <= 1e6 && xferGB <= 100 && p.db <= 1;
+  if (!p.prod && basicFits) { plan = 'Basic'; cost = 0; notes.push('Plan Basic: 25 apps, 2 backends por cuenta'); }
+  else if (req <= 3e6 && xferGB <= 3000) { plan = 'Pro'; cost = 20; }
+  else if (req <= 3e7 && xferGB <= 150000) { plan = 'Pro Plus'; cost = 45; }
+  else { plan = 'Enterprise'; cost = NaN; warns.push(['bad','Amplify: tu tráfico pasa el tope de Pro Plus (30 M requests o 150 TB). El plan Enterprise todavía no se puede contratar.']); }
+  const incDB = plan === 'Pro' ? 10 : plan === 'Pro Plus' ? 20 : 1;
+  if (isFinite(cost) && p.db > incDB) { const extra = (p.db - incDB) * 0.125; cost += extra; notes.push(`Base extra: ${gb(p.db-incDB)} × $0.125 = ${usd(extra)}`); }
+  if (p.files > 0) { const s3 = p.files * 0.023; cost += s3; notes.push(`Archivos en S3: ${usd(s3)}`); }
+  if (p.mails > 100) { notes.push('Necesitas SMTP propio (el compartido manda ~100 al día)'); }
+  if (plan === 'Pro' && req > 1e6) notes.push('Pro incluye 1 M requests; deja de servir pasando 3 M');
+  notes.unshift(`Plan ${plan}${plan==='Basic'?' ($0)':''}`);
+  if (plan === 'Basic') warns.push(['warn','Amplify Basic no cobra excedente: si pasas 1 M requests o 100 GB, la app deja de servir. Y el backend se pausa a los 7 días sin uso.']);
+  warns.push(['warn','Amplify Gen 3 no tiene región en Latinoamérica: para LatAm usa us-east-1 (Virginia).']);
+  return { name: 'Amplify Gen 3', color: 'var(--aws)', cost, plan, notes, warns };
+}
+
+// ---- Supabase + Vercel ----
+function supavercel(p) {
+  const xferGB = p.visits * p.mbpv / 1000;
+  const notes = [], warns = [];
+  const supaFree = !p.prod && p.db <= 0.5 && p.mau <= 50000 && p.files <= 1 && xferGB * 0.2 <= 5;
+  let supa = 0;
+  if (supaFree) { notes.push('Supabase Free ($0)'); }
+  else {
+    supa = 25;
+    if (p.db > 8) supa += (p.db - 8) * 0.125;
+    if (p.mau > 100000) supa += (p.mau - 100000) * 0.00325;
+    if (p.files > 100) supa += (p.files - 100) * 0.0213;
+    const egress = xferGB * 0.2; if (egress > 250) supa += (egress - 250) * 0.09;
+    notes.push(`Supabase Pro: ${usd(supa)}`);
+  }
+  // Vercel Hobby is personal / non-commercial only (Vercel terms, section 4).
+  const vercel = 20;
+  notes.push('Vercel Pro $20 por asiento (Hobby no permite uso comercial)');
+  if (xferGB > 1000) warns.push(['warn','Vercel: más de 1 TB al mes; revisa el consumo real en su calculadora, el excedente se cobra por uso.']);
+  if (p.mails > 0) notes.push('SMTP propio obligatorio: el de fábrica manda 2 por hora y solo a tu equipo');
+  return { name: 'Supabase + Vercel', color: 'var(--supa)', cost: supa + vercel, supa, vercel, supaFree, notes, warns };
+}
+
+// ---- Cloudflare (Workers + D1 + R2) ----
+function cloudflare(p) {
+  const dyn = p.visits * p.dpv, perDay = dyn / 30;
+  const notes = [], warns = [];
+  let cost = 0, paid = false;
+  if (p.prod || perDay > 100000 || p.db > 5) { paid = true; cost = 5; }
+  if (paid && dyn > 1e7) cost += (dyn - 1e7) / 1e6 * 0.30;
+  if (paid && p.db > 5) cost += (p.db - 5) * 0.75;
+  if (p.files > 10) cost += (p.files - 10) * 0.0185;
+  notes.push(paid ? 'Workers Paid $5' : 'Plan Free ($0)');
+  if (p.files > 10) notes.push(`R2: ${usd((p.files-10)*0.0185)} (sin costo de salida)`);
+  notes.push('Sin costo de tráfico de salida');
+  notes.push(p.mau <= 50 ? 'Login con Access: gratis hasta 50 usuarios' : 'Login: lo programas tú (Better Auth, Clerk…)');
+  if (p.db > 10) warns.push(['warn','Cloudflare D1 es SQLite: cada base llega hasta 10 GB. Con más datos hay que repartir o usar Hyperdrive con Postgres.']);
+  return { name: 'Cloudflare', color: 'var(--cf)', cost, paid, notes, warns };
+}
+
+function agency(p, A, S, C) {
+  const n = p.clients;
+  // Amplify: one AWS account per client; an organization holds up to 10 Basic plans.
+  let a = A.plan === 'Basic' ? Math.max(0, n - 10) * 20 : A.cost * n;
+  const aHow = A.plan === 'Basic' ? 'Una cuenta por cliente; 10 Basic gratis por organización, el resto Pro' : `Una cuenta por cliente, ${A.plan} cada una`;
+  // Supabase: one org on Pro, first project included, $10 each extra (Micro compute); Vercel: one seat.
+  const s = S.supaFree && n <= 2 ? 20 : (25 + Math.max(0, n - 1) * 10 + (S.supa - 25) * n) + 20;
+  const c = C.paid ? 5 + (C.cost - 5) * n : C.cost * n;
+  return [
+    ['Amplify Gen 3', aHow, a],
+    ['Amplify Gen 3 (todo en tu cuenta)', n <= 10 ? 'Una sola cuenta Pro: hasta 10 backends. Mezcla datos de clientes' : 'Una cuenta Pro Plus: hasta 20 backends. Mezcla datos de clientes', n <= 10 ? 20 : n <= 20 ? 45 : NaN],
+    ['Supabase + Vercel', 'Una organización Pro, $10 por proyecto extra; 1 asiento de Vercel', s],
+    ['Cloudflare', 'Una cuenta, $5 para todos', c],
+  ];
+}
+
+function decide(p, A, S, C) {
+  if (p.aws) return ['Amplify Gen 3', 'El cliente ya vive en AWS: facturación, permisos y auditoría en el mismo lugar. No pelees esa batalla.'];
+  if (p.ai && p.sensitive) return ['Amplify Gen 3', 'IA con datos sensibles: Bedrock en la misma cuenta del cliente, sin mandar datos a otro proveedor.'];
+  if (p.realtime) return ['Supabase + Vercel', 'Necesitas tiempo real: Supabase lo trae; la Data API de Amplify no tiene realtime y en Cloudflare lo armas con Durable Objects.'];
+  const opts = [['Amplify Gen 3', A.cost], ['Supabase + Vercel', S.cost], ['Cloudflare', C.cost]].filter(o => isFinite(o[1])).sort((x, y) => x[1] - y[1]);
+  const knowMap = { aws: 'Amplify Gen 3', supa: 'Supabase + Vercel', cf: 'Cloudflare' };
+  const known = knowMap[p.know];
+  if (known) {
+    const kc = opts.find(o => o[0] === known);
+    if (kc && kc[1] - opts[0][1] <= 30) return [known, `Es el que ya dominas y la diferencia con el más barato es de ${usd(kc[1]-opts[0][1])} al mes. Aprender un stack nuevo con un cliente pagando sale más caro.`];
+  }
+  const visitsHigh = p.visits >= 1e6;
+  if (visitsHigh && opts[0][0] === 'Cloudflare') return ['Cloudflare', 'Mucho tráfico y sin costo de salida: a esta escala nadie le gana en precio.'];
+  return [opts[0][0], `Es el más barato para este perfil (${usd(opts[0][1])} al mes) y no hay nada que te obligue a otro.`];
+}
+
+function calc() {
+  const p = read();
+  $('o-visits').textContent = fmt(p.visits);
+  $('o-mau').textContent = fmt(p.mau);
+  $('o-db').textContent = gb(p.db);
+  $('o-files').textContent = gb(p.files);
+  $('o-mails').textContent = fmt(p.mails);
+  $('o-clients').textContent = p.clients;
+  $('o-clients2').textContent = p.clients;
+
+  const A = amplify(p), S = supavercel(p), C = cloudflare(p);
+  const [who, why] = decide(p, A, S, C);
+  $('who').textContent = who;
+  $('why').textContent = why;
+
+  $('cards').innerHTML = [A, S, C].map(s => `
+    <div class="card ${s.name === who ? 'win' : ''}">
+      ${s.name === who ? '<span class="tag">Recomendado</span>' : ''}
+      <h3><span class="dot" style="background:${s.color}"></span>${s.name}</h3>
+      <div class="price">${isFinite(s.cost) ? usd(s.cost) : '—'}</div>
+      <div class="per">al mes, por proyecto</div>
+      <ul>${s.notes.map(n => `<li>${n}</li>`).join('')}</ul>
+    </div>`).join('');
+
+  $('agency').innerHTML = agency(p, A, S, C).map(([n, how, v]) => `
+    <tr><td>${n}</td><td style="color:var(--muted)">${how}</td><td class="n">${isFinite(v) ? usd(v) : '—'}</td><td class="n">${isFinite(v) ? usd(v / p.clients) : '—'}</td></tr>`).join('');
+
+  const warns = [...A.warns, ...S.warns, ...C.warns];
+  if (p.sensitive) warns.unshift(['bad','Datos sensibles: la cuenta va a nombre del cliente, con su tarjeta, y tú entras con un usuario que él puede borrar. La skill del kit lo arma así.']);
+  if (p.mails > 100) warns.unshift(['warn',`Mandas ${fmt(p.mails)} correos de login al día: conecta un SMTP propio (Amazon SES, Resend, Postmark) en cualquiera de los tres.`]);
+  if (!p.prod) warns.push(['warn','Sin marcar «producción» los planes gratis entran en el cálculo. Para un cliente que paga, márcalo.']);
+  $('warns').innerHTML = warns.map(([lvl, t]) => `<div class="warn ${lvl}"><b>${lvl === 'bad' ? '⛔' : '⚠️'}</b><span>${t}</span></div>`).join('');
+}
+calc();
+</script>
+</body>
+</html>

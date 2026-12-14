@@ -1,0 +1,12 @@
+{
+  "name": "imperio-agentico-nube",
+  "owner": { "name": "Carlos Domínguez · Imperio Agéntico" },
+  "metadata": { "description": "Kit de la clase «AWS ya hizo su Supabase»: la skill nube-del-cliente para publicar en AWS Amplify Gen 3 con candados de agencia." },
+  "plugins": [
+    {
+      "name": "nube-del-cliente",
+      "source": "./plugins/nube-del-cliente",
+      "description": "Decide el stack, arma la cuenta de AWS del cliente con presupuesto y permisos, publica con Amplify Gen 3 y deja ENTREGA.md."
+    }
+  ]
+}

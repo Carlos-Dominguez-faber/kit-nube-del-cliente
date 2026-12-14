@@ -1,0 +1,7 @@
+{
+  "name": "nube-del-cliente",
+  "version": "1.0.0",
+  "description": "Decide entre Amplify, Supabase + Vercel y Cloudflare; arma la cuenta de AWS a nombre de la agencia o del cliente con alerta de presupuesto; publica con Amplify Gen 3 y deja ENTREGA.md.",
+  "author": { "name": "Carlos Domínguez · Imperio Agéntico" },
+  "license": "MIT"
+}
